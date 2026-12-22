@@ -14,8 +14,11 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class MainActivity extends AppCompatActivity {
     private EditText dnsInput;
+    private EditText domainTestInput;
     private TextView statusText;
+    private TextView testResultText;
     private Button toggleBtn;
+    private DomainFilter localFilter;
 
     private final ActivityResultLauncher<Intent> vpnPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -30,6 +33,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        localFilter = new DomainFilter();
+        localFilter.loadFromAssets(this, "hosts_ads.txt");
+
         int bg = Color.parseColor("#0B0B0D");
         int card = Color.parseColor("#16161B");
         int orange = Color.parseColor("#FF6A00");
@@ -37,8 +43,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg);
-        int pad = 48;
-        root.setPadding(pad, pad * 2, pad, pad);
+        root.setPadding(48, 84, 48, 48);
 
         TextView title = new TextView(this);
         title.setText("0xNullAdBlocker");
@@ -46,13 +51,18 @@ public class MainActivity extends AppCompatActivity {
         title.setTextSize(24f);
         root.addView(title);
 
+        statusText = new TextView(this);
+        statusText.setTextColor(Color.LTGRAY);
+        statusText.setPadding(0, 16, 0, 24);
+        root.addView(statusText);
+
         dnsInput = new EditText(this);
         dnsInput.setText("94.140.14.14");
-        dnsInput.setHint("Upstream DNS (ör. 94.140.14.14)");
+        dnsInput.setHint("Upstream DNS (AdGuard: 94.140.14.14)");
         dnsInput.setTextColor(Color.WHITE);
         dnsInput.setHintTextColor(Color.GRAY);
         dnsInput.setBackgroundColor(card);
-        dnsInput.setPadding(32, 28, 32, 28);
+        dnsInput.setPadding(32, 24, 32, 24);
         root.addView(dnsInput);
 
         toggleBtn = new Button(this);
@@ -67,12 +77,41 @@ public class MainActivity extends AppCompatActivity {
         });
         root.addView(toggleBtn);
 
-        statusText = new TextView(this);
-        statusText.setTextColor(Color.LTGRAY);
-        statusText.setPadding(0, 32, 0, 0);
-        root.addView(statusText);
+        domainTestInput = new EditText(this);
+        domainTestInput.setText("pagead2.googlesyndication.com");
+        domainTestInput.setHint("Test domaini (ör. doubleclick.net)");
+        domainTestInput.setTextColor(Color.WHITE);
+        domainTestInput.setHintTextColor(Color.GRAY);
+        domainTestInput.setBackgroundColor(card);
+        domainTestInput.setPadding(32, 24, 32, 24);
+        root.addView(domainTestInput);
+
+        Button testBtn = new Button(this);
+        testBtn.setText("REKLAM LİSTESİNDE TEST ET");
+        testBtn.setBackgroundColor(card);
+        testBtn.setTextColor(orange);
+        testBtn.setOnClickListener(v -> {
+            String host = domainTestInput.getText().toString().trim();
+            boolean blocked = localFilter.shouldBlock(host);
+            testResultText.setTextColor(blocked ? orange : Color.GREEN);
+            testResultText.setText((blocked ? "ENGELLENDİ: " : "TEMİZ: ")
+                    + host + " | Toplam test engeli: " + localFilter.getBlockedCount());
+        });
+        root.addView(testBtn);
+
+        testResultText = new TextView(this);
+        testResultText.setText("Hazır • hosts_ads.txt yüklendi");
+        testResultText.setTextColor(Color.LTGRAY);
+        testResultText.setPadding(0, 20, 0, 0);
+        root.addView(testResultText);
 
         setContentView(root);
+        refreshUi();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
         refreshUi();
     }
 
@@ -87,14 +126,18 @@ public class MainActivity extends AppCompatActivity {
 
     private void startShieldVpn() {
         Intent intent = new Intent(this, ShieldVpnService.class);
+        intent.setAction(ShieldVpnService.ACTION_START);
         intent.putExtra(ShieldVpnService.EXTRA_DNS, dnsInput.getText().toString().trim());
         startService(intent);
-        refreshUi();
+        toggleBtn.postDelayed(this::refreshUi, 250);
     }
 
     private void stopShieldVpn() {
-        stopService(new Intent(this, ShieldVpnService.class));
-        refreshUi();
+        Intent intent = new Intent(this, ShieldVpnService.class);
+        intent.setAction(ShieldVpnService.ACTION_STOP);
+        startService(intent);
+        stopService(intent);
+        toggleBtn.postDelayed(this::refreshUi, 250);
     }
 
     private void refreshUi() {

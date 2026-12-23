@@ -1,9 +1,13 @@
-name: Build APK
+name: Build & Release APK
 
 on:
   push:
     branches: [ "main" ]
+    tags: [ "v*" ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -37,7 +41,23 @@ jobs:
           gradle wrapper --gradle-version 8.7 --distribution-type bin
           ./gradlew --no-daemon assembleDebug
 
+      - name: Prepare Release Assets
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          mkdir -p release_assets
+          cp app/build/outputs/apk/debug/app-debug.apk release_assets/0xNullAdBlocker-unsigned-debug.apk
+          sha256sum release_assets/0xNullAdBlocker-unsigned-debug.apk > release_assets/SHA256SUMS.txt
+
       - uses: actions/upload-artifact@v4
         with:
           name: 0xNullAdBlocker-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release_assets/0xNullAdBlocker-unsigned-debug.apk
+            release_assets/SHA256SUMS.txt
+          generate_release_notes: true

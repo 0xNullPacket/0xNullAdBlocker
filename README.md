@@ -1,33 +1,18 @@
-# 0xNullAdBlocker
+# 0xNullAdBlocker v1.0.0
 
-Android için Java tabanlı, yerel VPN/DNS odaklı reklam ve tracker test/filtreleme uygulaması. GitHub Actions ile APK derleme ve MT Manager üzerinden imzalama/dağıtım akışına uygun kurgulanmıştır.
+Android için yerel VPN/DNS tabanlı reklam ve takipçi filtreleme uygulaması.
 
-## Özellikler
+## Ne işe yarar?
+Cihazda yerel bir `VpnService` tüneli açarak DNS trafiğini seçtiğin sunucuya yönlendirir ve `hosts_ads.txt` listesindeki reklam/telemetri alan adlarını kontrol etmeni sağlar.
 
-* **RGB Kenarlı Arayüz:** `ValueAnimator` + `SweepGradient` ile dönen kenarlık, koyu zemin ve canlı turuncu vurgu.
-* **Hızlı DNS Seçimi:** AdGuard (`94.140.14.14`), Cloudflare (`1.1.1.1`), Quad9 (`9.9.9.9`) ve özel DNS girişi.
-* **Domain Test & Allowlist:** `assets/hosts_ads.txt` üzerinden anlık domain kontrolü, beyaz listeye ekleme ve zaman damgalı log konsolu.
-* **Temiz Kapatma Akışı:** `ACTION_STOP` + `onResume()` senkronu ile `DURDUR` sonrası arayüz ve servis durumunu eşitleme.
-* **Adaptive Icon:** Vektör tabanlı `ic_launcher` ve `ic_launcher_round` desteği.
+## Nasıl kullanılır?
+1. İmzalı APK dosyasını telefona kur ve aç.
+2. Hazır DNS seçeneklerinden birini seç (AdGuard, Cloudflare, Quad9) veya kendi DNS adresini yaz.
+3. **BAŞLAT** butonuna basıp Android'in VPN iznini onayla.
+4. Kapatmak için **DURDUR** butonunu kullan (gerekirse Ayarlar → VPN üzerinden de kontrol edebilirsin).
+5. **Test** alanından bir alan adının listede olup olmadığını kontrol edebilir, bozulan servisleri **Allowlist**'e ekleyebilirsin.
 
-## Proje Yapısı
-
-```text
-0xNullAdBlocker/
-├── .github/workflows/build.yml
-├── app/
-│   ├── build.gradle
-│   └── src/main/
-│       ├── AndroidManifest.xml
-│       ├── assets/hosts_ads.txt
-│       ├── java/com/nullpacket/nulladblocker/
-│       │   ├── MainActivity.java
-│       │   ├── DomainFilter.java
-│       │   └── ShieldVpnService.java
-│       └── res/
-│           ├── drawable/ic_launcher_foreground.xml
-│           ├── mipmap-anydpi-v26/
-│           └── values/
-├── build.gradle
-├── gradle.properties
-└── settings.gradle
+## Bilmeniz gerekenler
+* İlk sürüm iskelet aşamasındadır; tam paket sinkhole döngüsü kademeli güncellenir.
+* Uygulama içi reklamlar, QUIC (UDP/443) veya şifreli DNS (DoH/DoT) kullanan servislerde DNS engelleme her zaman tam sonuç vermeyebilir.
+* Güncellemelerde aynı imza sertifikasını kullan.
